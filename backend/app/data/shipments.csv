@@ -1,0 +1,61 @@
+﻿shipment_id,order_id,cargo_company,tracking_no,shipment_status,estimated_delivery_date,delay_risk,last_update,delivery_city
+1,101,PTT Kargo,PT101882,Paketleme bekliyor,2026-05-14,0,2026-05-11 20:40:00,İstanbul
+2,102,Aras Kargo,AR102894,Hazırlanıyor,2026-05-13,0,2026-05-10 15:20:00,Muğla
+3,103,PTT Kargo,PT103539,Paketleme bekliyor,2026-05-14,0,2026-05-11 08:40:00,Manisa
+4,104,Yurtiçi Kargo,YU104881,Kargoya verilmedi,2026-05-11,0,2026-05-10 18:00:00,Manisa
+5,105,Aras Kargo,AR105345,Teslim edildi,2026-05-11,0,2026-05-11 09:10:00,İstanbul
+6,106,Yurtiçi Kargo,YU106518,Dağıtımda,2026-05-12,0,2026-05-09 11:20:00,Bursa
+7,107,MNG Kargo,MN107819,Teslim edildi,2026-05-13,0,2026-05-09 18:10:00,İstanbul
+8,108,MNG Kargo,MN108906,Hazırlanıyor,2026-05-14,0,2026-05-11 20:10:00,Antalya
+9,109,Sürat Kargo,SÜ109217,Dağıtımda,2026-05-12,0,2026-05-09 09:00:00,Bursa
+10,110,Aras Kargo,AR110911,Yolda,2026-05-14,0,2026-05-10 15:00:00,Antalya
+11,111,Sürat Kargo,SÜ111805,Gönderi iptal edildi,2026-05-12,0,2026-05-11 14:20:00,Muğla
+12,112,PTT Kargo,PT112652,Paketleme bekliyor,2026-05-13,0,2026-05-09 17:00:00,Muğla
+13,113,Sürat Kargo,SÜ113852,Yolda,2026-05-10,0,2026-05-09 18:40:00,İstanbul
+14,114,PTT Kargo,PT114121,Transfer merkezinde bekliyor,2026-05-12,1,2026-05-11 08:10:00,Muğla
+15,115,Sürat Kargo,SÜ115631,Hazırlanıyor,2026-05-13,0,2026-05-10 10:40:00,Ankara
+16,116,Sürat Kargo,SÜ116750,Teslim edildi,2026-05-13,0,2026-05-09 15:20:00,İzmir
+17,117,Sürat Kargo,SÜ117441,Teslim edildi,2026-05-12,0,2026-05-11 09:10:00,Eskişehir
+18,118,MNG Kargo,MN118521,Transfer merkezinde,2026-05-13,0,2026-05-11 08:30:00,Muğla
+19,119,Yurtiçi Kargo,YU119422,Teslim edildi,2026-05-12,0,2026-05-10 09:30:00,Bursa
+20,120,PTT Kargo,PT120944,Kargoya verilmedi,2026-05-14,0,2026-05-10 14:00:00,Aydın
+21,121,Aras Kargo,AR121630,Paketleme bekliyor,2026-05-14,0,2026-05-10 18:30:00,Bursa
+22,122,Yurtiçi Kargo,YU122308,Teslim edildi,2026-05-12,0,2026-05-11 10:20:00,İzmir
+23,123,Sürat Kargo,SÜ123815,Teslim edildi,2026-05-13,0,2026-05-09 08:50:00,Manisa
+24,124,PTT Kargo,PT124918,Yolda,2026-05-14,0,2026-05-09 16:30:00,Muğla
+25,125,Yurtiçi Kargo,YU125330,Teslim edildi,2026-05-10,0,2026-05-10 09:50:00,Muğla
+26,126,Aras Kargo,AR126610,Transfer merkezinde bekliyor,2026-05-12,1,2026-05-11 19:20:00,Manisa
+27,127,Sürat Kargo,SÜ127954,Dağıtımda,2026-05-13,0,2026-05-11 10:30:00,Aydın
+28,128,Yurtiçi Kargo,YK128935,Dağıtımda,2026-05-11,0,2026-05-11 09:10:00,Aydın
+29,129,Aras Kargo,AR129445,Kargoya verilmedi,2026-05-13,0,2026-05-10 10:15:00,İstanbul
+30,130,MNG Kargo,MNG130778,Transfer merkezinde bekliyor,2026-05-10,1,2026-05-11 08:35:00,Manisa
+31,131,Aras Kargo,AR131713,Hazırlanıyor,2026-05-11,0,2026-05-09 12:30:00,Manisa
+32,132,MNG Kargo,MN132906,Dağıtımda,2026-05-12,0,2026-05-11 12:40:00,Manisa
+33,133,PTT Kargo,PT133775,Gönderi iptal edildi,2026-05-13,0,2026-05-09 15:40:00,Manisa
+34,134,Sürat Kargo,SÜ134453,Gönderi iptal edildi,2026-05-12,0,2026-05-11 20:40:00,Aydın
+35,135,Sürat Kargo,SÜ135566,Transfer merkezinde bekliyor,2026-05-11,1,2026-05-11 11:40:00,Bursa
+36,136,Sürat Kargo,SÜ136339,Teslim edildi,2026-05-13,0,2026-05-09 13:50:00,İstanbul
+37,137,Sürat Kargo,SÜ137822,Paketleme bekliyor,2026-05-13,0,2026-05-11 20:50:00,Antalya
+38,138,Aras Kargo,AR138607,Transfer merkezinde bekliyor,2026-05-11,1,2026-05-11 17:20:00,Muğla
+39,139,Yurtiçi Kargo,YU139995,Paketleme bekliyor,2026-05-10,0,2026-05-11 15:00:00,İstanbul
+40,140,Aras Kargo,AR140519,Teslim edildi,2026-05-11,0,2026-05-09 15:20:00,Manisa
+41,141,MNG Kargo,MN141738,Teslim edildi,2026-05-13,0,2026-05-11 09:20:00,Antalya
+42,142,PTT Kargo,PT142489,Teslim edildi,2026-05-12,0,2026-05-11 19:30:00,Manisa
+43,143,PTT Kargo,PT143136,Hazırlanıyor,2026-05-10,0,2026-05-09 18:50:00,İstanbul
+44,144,MNG Kargo,MN144332,Hazırlanıyor,2026-05-10,0,2026-05-10 09:50:00,Manisa
+45,145,Yurtiçi Kargo,YU145554,Teslim edildi,2026-05-11,0,2026-05-11 12:00:00,Bursa
+46,146,Yurtiçi Kargo,YU146432,Teslim edildi,2026-05-10,0,2026-05-10 13:20:00,Aydın
+47,147,Sürat Kargo,SÜ147249,Teslim edildi,2026-05-11,0,2026-05-11 14:40:00,İzmir
+48,148,Aras Kargo,AR148274,Teslim edildi,2026-05-11,0,2026-05-09 17:30:00,İzmir
+49,149,PTT Kargo,PT149799,Yolda,2026-05-11,0,2026-05-09 15:50:00,Muğla
+50,150,MNG Kargo,MN150570,Yolda,2026-05-13,1,2026-05-10 18:40:00,Ankara
+51,151,Aras Kargo,AR151175,Dağıtımda,2026-05-14,0,2026-05-10 18:30:00,Eskişehir
+52,152,MNG Kargo,MN152567,Transfer merkezinde,2026-05-13,0,2026-05-10 09:10:00,Aydın
+53,153,Sürat Kargo,SÜ153685,Dağıtımda,2026-05-12,0,2026-05-09 18:30:00,Aydın
+54,154,MNG Kargo,MN154108,Dağıtımda,2026-05-10,0,2026-05-11 19:30:00,Ankara
+55,155,MNG Kargo,MN155894,Kargoya verilmedi,2026-05-14,0,2026-05-10 11:50:00,İstanbul
+56,156,Aras Kargo,AR156735,Teslim edildi,2026-05-12,0,2026-05-11 20:50:00,Muğla
+57,157,Aras Kargo,AR157743,Yolda,2026-05-10,0,2026-05-10 20:30:00,İzmir
+58,158,Yurtiçi Kargo,YU158693,Paketleme bekliyor,2026-05-11,0,2026-05-09 12:20:00,Aydın
+59,159,Sürat Kargo,SÜ159279,Yolda,2026-05-12,0,2026-05-11 16:20:00,Muğla
+60,160,Aras Kargo,AR160363,Paketleme bekliyor,2026-05-12,0,2026-05-11 13:00:00,Manisa

@@ -1,0 +1,29 @@
+﻿product_id,supplier_id,name,category,sku,unit,price_try,active
+1,1,Organik Zeytinyağı 1L,Zeytinyağı,ZYT-ORG-1L,şişe,349.9,1
+2,1,Erken Hasat Zeytinyağı 500ml,Zeytinyağı,ZYT-EH-500,şişe,259.9,1
+3,1,Çizik Yeşil Zeytin 1kg,Zeytin,ZYT-YES-1KG,kavanoz,189.9,1
+4,1,Sele Siyah Zeytin 1kg,Zeytin,ZYT-SYH-1KG,kavanoz,199.9,1
+5,2,Çiçek Balı 850g,Bal,BAL-CIC-850,kavanoz,279.9,1
+6,2,Çam Balı 850g,Bal,BAL-CAM-850,kavanoz,299.9,1
+7,2,Propolis Damla 20ml,Arı Ürünleri,ARI-PRO-20,şişe,199.9,1
+8,3,Çilek Reçeli 370g,Reçel,REC-CIL-370,kavanoz,119.9,1
+9,3,İncir Reçeli 370g,Reçel,REC-INC-370,kavanoz,129.9,1
+10,3,Elma Sirkesi 500ml,Sirke,SRK-ELM-500,şişe,89.9,1
+11,3,Kuru İncir 500g,Kuru Meyve,KRY-INC-500,paket,169.9,1
+12,3,Kuru Kayısı 500g,Kuru Meyve,KRY-KAY-500,paket,159.9,1
+13,4,Domates Salçası 660g,Salça,SAL-DOM-660,kavanoz,99.9,1
+14,4,Biber Salçası 660g,Salça,SAL-BIB-660,kavanoz,119.9,1
+15,4,Ev Tarhanası 500g,Tarhana,TRH-EV-500,paket,109.9,1
+16,4,Erişte 500g,Makarna,ERS-EV-500,paket,94.9,1
+17,5,Zeytinyağlı Defne Sabunu,Doğal Sabun,SBN-DEF-001,adet,59.9,1
+18,5,Lavanta Sabunu,Doğal Sabun,SBN-LAV-001,adet,64.9,1
+19,5,Keçi Sütlü Sabun,Doğal Sabun,SBN-KEC-001,adet,69.9,1
+20,6,Kuru Üzüm 500g,Kuru Meyve,KRY-UZM-500,paket,129.9,1
+21,6,Ceviz İçi 500g,Kuruyemiş,KRM-CEV-500,paket,249.9,1
+22,6,Badem İçi 500g,Kuruyemiş,KRM-BAD-500,paket,269.9,1
+23,7,Ezine Tipi Beyaz Peynir 700g,Peynir,PYN-BYZ-700,paket,219.9,1
+24,7,Lor Peyniri 500g,Peynir,PYN-LOR-500,paket,89.9,1
+25,8,Kraft Hediye Kutusu,Ambalaj,AMB-KUT-001,adet,19.9,1
+26,8,Cam Kavanoz 370ml,Ambalaj,AMB-KVN-370,adet,14.9,1
+27,8,Kargo Koruma Köpüğü,Ambalaj,AMB-KOP-001,adet,4.9,1
+28,8,Koli Bandı 45m,Ambalaj,AMB-BND-045,adet,29.9,1

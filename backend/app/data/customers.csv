@@ -1,0 +1,31 @@
+﻿customer_id,full_name,email,phone,city,segment,created_at
+1,Ayşe Bulut,ayse.bulut@example.com,+90 544 505 92 68,Aydın,Toptan Alıcı,2026-02-08 10:00:00
+2,Mehmet Uysal,mehmet.uysal@example.com,+90 550 651 43 84,İstanbul,Kooperatif Üyesi,2026-03-08 10:00:00
+3,Zeynep Çelik,zeynep.celik@example.com,+90 550 605 21 16,Manisa,Düzenli Müşteri,2026-02-26 10:00:00
+4,Ahmet Can,ahmet.can@example.com,+90 542 710 18 59,İstanbul,Kooperatif Üyesi,2026-03-18 10:00:00
+5,Elif Özdemir,elif.ozdemir@example.com,+90 530 796 24 97,Bursa,Toptan Alıcı,2026-03-04 10:00:00
+6,Mustafa Doğan,mustafa.dogan@example.com,+90 542 261 68 10,Konya,Toptan Alıcı,2026-02-17 10:00:00
+7,Fatma Tunç,fatma.tunc@example.com,+90 532 991 90 48,Eskişehir,Düzenli Müşteri,2026-02-12 10:00:00
+8,Ali Keskin,ali.keskin@example.com,+90 533 652 77 10,Antalya,Toptan Alıcı,2026-04-01 10:00:00
+9,Emine Şahin,emine.sahin@example.com,+90 536 999 49 40,İzmir,Düzenli Müşteri,2026-01-03 10:00:00
+10,Can Uysal,can.uysal@example.com,+90 544 935 18 78,Aydın,Düzenli Müşteri,2026-04-18 10:00:00
+11,Merve Yıldız,merve.yildiz@example.com,+90 535 640 87 64,Muğla,Düzenli Müşteri,2026-03-13 10:00:00
+12,Burak Can,burak.can@example.com,+90 552 482 66 76,Ankara,Bireysel,2026-02-08 10:00:00
+13,Derya Demir,derya.demir@example.com,+90 536 121 85 80,Muğla,Düzenli Müşteri,2026-01-03 10:00:00
+14,Serkan Erdem,serkan.erdem@example.com,+90 552 160 39 18,İzmir,Toptan Alıcı,2026-01-17 10:00:00
+15,İrem Öztürk,i̇rem.ozturk@example.com,+90 535 785 72 37,Bursa,Düzenli Müşteri,2026-04-08 10:00:00
+16,Onur Yalçın,onur.yalcin@example.com,+90 544 926 62 34,Manisa,Bireysel,2026-04-12 10:00:00
+17,Gizem Polat,gizem.polat@example.com,+90 542 578 16 96,Eskişehir,Bireysel,2026-01-13 10:00:00
+18,Hakan Uysal,hakan.uysal@example.com,+90 536 919 23 41,Muğla,Düzenli Müşteri,2026-04-05 10:00:00
+19,Seda Polat,seda.polat@example.com,+90 533 385 69 41,Manisa,Kooperatif Üyesi,2026-01-02 10:00:00
+20,Kerem Bulut,kerem.bulut@example.com,+90 550 956 11 21,Muğla,Düzenli Müşteri,2026-04-16 10:00:00
+21,Ece Aksoy,ece.aksoy@example.com,+90 534 985 61 17,Aydın,Kooperatif Üyesi,2026-01-13 10:00:00
+22,Murat Arslan,murat.arslan@example.com,+90 554 903 68 46,İstanbul,Kooperatif Üyesi,2026-02-07 10:00:00
+23,Buse Doğan,buse.dogan@example.com,+90 534 159 84 79,İzmir,Toptan Alıcı,2026-01-02 10:00:00
+24,Tolga Avcı,tolga.avci@example.com,+90 544 614 77 30,İzmir,Bireysel,2026-02-03 10:00:00
+25,Selin Kılıç,selin.kilic@example.com,+90 532 791 40 61,Manisa,Düzenli Müşteri,2026-01-20 10:00:00
+26,Cem Demir,cem.demir@example.com,+90 542 773 84 82,Bursa,Toptan Alıcı,2026-03-07 10:00:00
+27,Pelin Can,pelin.can@example.com,+90 553 421 40 43,İstanbul,Düzenli Müşteri,2026-03-15 10:00:00
+28,Umut Kurt,umut.kurt@example.com,+90 554 174 11 68,Antalya,Bireysel,2026-01-18 10:00:00
+29,Yasemin Aydın,yasemin.aydin@example.com,+90 550 371 26 54,Manisa,Düzenli Müşteri,2026-03-10 10:00:00
+30,Barış Yıldız,baris.yildiz@example.com,+90 544 953 79 48,Antalya,Bireysel,2026-03-22 10:00:00

@@ -1,0 +1,9 @@
+﻿supplier_id,name,contact_person,contact_email,phone,city,product_group,average_lead_time_days,minimum_order_quantity
+1,Ege Zeytin Üreticileri Birliği,Murat Aksoy,tedarik@egezeytin.org,+90 232 440 11 22,İzmir,Zeytinyağı ve Zeytin,4,24
+2,Kazdağı Arıcılık Kooperatifi,Selin Korkmaz,satis@kazdagiari.com,+90 266 330 45 10,Balıkesir,Bal ve Arı Ürünleri,5,18
+3,Aydın Organik Meyve Atölyesi,Deniz Ulu,siparis@aydinyoresel.com,+90 256 210 44 31,Aydın,"Reçel, Sirke ve Kuru Meyve",3,30
+4,Manisa Yöresel Gıda,Pelin Demirtaş,operasyon@manisayoresel.com,+90 236 501 88 90,Manisa,Salça ve Tarhana,6,20
+5,Muğla Doğal Sabun Evi,Kerem Çınar,info@muglasabun.com,+90 252 445 33 12,Muğla,Doğal Sabun ve Bakım,4,40
+6,Denizli Kuruyemiş ve Kuru Meyve,Ece Karahan,tedarik@denizlikuru.com,+90 258 602 19 77,Denizli,Kuru Meyve ve Kuruyemiş,5,25
+7,Seferihisar Mandıra,Ahmet Güven,siparis@seferihisarmandira.com,+90 232 743 19 19,İzmir,Peynir ve Süt Ürünleri,2,15
+8,Ege Paketleme Lojistik,Gizem Savaş,lojistik@egepaket.com,+90 232 900 66 50,İzmir,Ambalaj ve Kutu,2,100

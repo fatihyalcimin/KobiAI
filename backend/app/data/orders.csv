@@ -1,0 +1,61 @@
+﻿order_id,customer_id,product_id,quantity,order_status,payment_status,order_date,channel,total_amount_try
+101,4,5,2,Hazırlanıyor,Ödendi,2026-05-10 10:20:00,Instagram DM,559.8
+102,20,7,3,Hazırlanıyor,Ödendi,2026-05-08 16:35:00,Instagram DM,599.7
+103,29,28,1,Hazırlanıyor,Ödendi,2026-05-08 08:00:00,Instagram DM,29.9
+104,25,5,2,Hazırlanıyor,Ödendi,2026-05-11 14:40:00,Web Sitesi,559.8
+105,4,3,1,Teslim edildi,Bekliyor,2026-05-10 16:10:00,Telefon,189.9
+106,5,2,2,Kargoda,Bekliyor,2026-05-06 13:15:00,WhatsApp,519.8
+107,22,4,3,Teslim edildi,Bekliyor,2026-05-09 17:55:00,WhatsApp,599.7
+108,30,8,1,Beklemede,Kapıda ödeme,2026-05-09 08:10:00,Instagram DM,119.9
+109,26,14,2,Kargoda,Kapıda ödeme,2026-05-06 14:00:00,Telefon,239.8
+110,8,7,5,Kargoda,Bekliyor,2026-05-07 11:00:00,WhatsApp,999.5
+111,13,11,2,İptal edildi,Bekliyor,2026-05-08 13:50:00,Pazaryeri,339.8
+112,13,22,3,Beklemede,Ödendi,2026-05-08 10:45:00,Instagram DM,809.7
+113,2,4,4,Kargoda,Kapıda ödeme,2026-05-09 17:40:00,Web Sitesi,799.6
+114,13,19,2,Kargoda,Kapıda ödeme,2026-05-06 16:40:00,WhatsApp,139.8
+115,12,14,1,Beklemede,Bekliyor,2026-05-10 13:50:00,Web Sitesi,119.9
+116,24,10,2,Teslim edildi,Ödendi,2026-05-11 12:40:00,WhatsApp,179.8
+117,7,14,4,Teslim edildi,Bekliyor,2026-05-10 17:20:00,Telefon,479.6
+118,18,27,1,Kargoda,Ödendi,2026-05-10 17:50:00,Instagram DM,4.9
+119,15,15,5,Teslim edildi,Ödendi,2026-05-11 10:50:00,Web Sitesi,549.5
+120,10,17,3,Hazırlanıyor,Bekliyor,2026-05-07 18:20:00,WhatsApp,179.7
+121,26,7,1,Hazırlanıyor,Ödendi,2026-05-09 17:05:00,Telefon,199.9
+122,14,21,2,Teslim edildi,Ödendi,2026-05-09 11:10:00,Web Sitesi,499.8
+123,29,25,1,Teslim edildi,Ödendi,2026-05-11 16:35:00,Web Sitesi,19.9
+124,18,8,1,Kargoda,Kapıda ödeme,2026-05-11 16:40:00,Pazaryeri,119.9
+125,11,25,5,Teslim edildi,Kapıda ödeme,2026-05-10 14:40:00,Telefon,99.5
+126,29,6,5,Kargoda,Kapıda ödeme,2026-05-11 12:40:00,Telefon,1499.5
+127,21,8,2,Kargoda,Kapıda ödeme,2026-05-07 12:25:00,Instagram DM,239.8
+128,1,1,2,Kargoda,Ödendi,2026-05-10 09:15:00,WhatsApp,699.8
+129,2,13,3,Hazırlanıyor,Ödendi,2026-05-10 10:05:00,Web Sitesi,299.7
+130,3,5,1,Kargoda,Ödendi,2026-05-08 14:20:00,Instagram DM,279.9
+131,29,18,1,Hazırlanıyor,Ödendi,2026-05-11 10:55:00,WhatsApp,64.9
+132,3,14,4,Kargoda,Ödendi,2026-05-06 11:30:00,Telefon,479.6
+133,29,25,1,İptal edildi,Kapıda ödeme,2026-05-09 15:00:00,Instagram DM,19.9
+134,10,25,4,İptal edildi,Bekliyor,2026-05-09 16:55:00,Pazaryeri,79.6
+135,26,20,2,Kargoda,Ödendi,2026-05-09 08:30:00,Instagram DM,259.8
+136,22,22,4,Teslim edildi,Bekliyor,2026-05-07 17:40:00,Web Sitesi,1079.6
+137,30,13,1,Hazırlanıyor,Ödendi,2026-05-09 10:00:00,Instagram DM,99.9
+138,13,11,2,Kargoda,Ödendi,2026-05-09 12:30:00,Instagram DM,339.8
+139,27,3,5,Hazırlanıyor,Ödendi,2026-05-08 11:50:00,Web Sitesi,949.5
+140,25,21,1,Teslim edildi,Bekliyor,2026-05-07 08:45:00,WhatsApp,249.9
+141,8,5,5,Teslim edildi,Ödendi,2026-05-07 15:55:00,Instagram DM,1399.5
+142,25,12,1,Teslim edildi,Bekliyor,2026-05-11 09:10:00,Instagram DM,159.9
+143,4,19,1,Beklemede,Ödendi,2026-05-09 14:55:00,WhatsApp,69.9
+144,3,19,2,Hazırlanıyor,Kapıda ödeme,2026-05-11 17:05:00,Pazaryeri,139.8
+145,26,2,3,Teslim edildi,Ödendi,2026-05-06 16:50:00,Instagram DM,779.7
+146,1,28,4,Teslim edildi,Ödendi,2026-05-08 18:35:00,WhatsApp,119.6
+147,14,6,2,Teslim edildi,Bekliyor,2026-05-09 15:30:00,Pazaryeri,599.8
+148,9,11,2,Teslim edildi,Ödendi,2026-05-09 11:35:00,Pazaryeri,339.8
+149,20,22,4,Kargoda,Ödendi,2026-05-08 10:35:00,WhatsApp,1079.6
+150,12,26,2,Kargoda,Bekliyor,2026-05-11 12:40:00,Web Sitesi,29.8
+151,17,7,1,Kargoda,Ödendi,2026-05-10 20:15:00,Telefon,199.9
+152,21,23,5,Kargoda,Ödendi,2026-05-08 11:30:00,WhatsApp,1099.5
+153,10,22,3,Kargoda,Ödendi,2026-05-09 19:40:00,Instagram DM,809.7
+154,12,23,5,Kargoda,Ödendi,2026-05-06 19:15:00,Instagram DM,1099.5
+155,4,24,1,Hazırlanıyor,Kapıda ödeme,2026-05-08 19:45:00,Pazaryeri,89.9
+156,20,10,1,Teslim edildi,Ödendi,2026-05-08 10:20:00,Web Sitesi,89.9
+157,23,18,1,Kargoda,İade edildi,2026-05-10 12:55:00,WhatsApp,64.9
+158,21,28,5,Hazırlanıyor,Ödendi,2026-05-08 15:35:00,Telefon,149.5
+159,11,6,1,Kargoda,Bekliyor,2026-05-06 09:30:00,Telefon,299.9
+160,3,19,1,Hazırlanıyor,Kapıda ödeme,2026-05-08 09:15:00,Web Sitesi,69.9
