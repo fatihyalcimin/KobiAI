@@ -146,16 +146,38 @@ def seed_database() -> None:
 
     db = SessionLocal()
     try:
-        if all(table_count(db, model) > 0 for _, model, _ in SEED_TABLES):
+        csv_rows = {
+            filename: read_csv(filename)
+            for filename, _, _ in SEED_TABLES
+        }
+        expected_counts = {
+            filename: len(rows)
+            for filename, rows in csv_rows.items()
+        }
+        current_counts = {
+            filename: table_count(db, model)
+            for filename, model, _ in SEED_TABLES
+        }
+
+        if all(current_counts[filename] == expected_counts[filename] for filename in expected_counts):
             print("Veritabanı zaten dolu, seed atlandı")
             return
 
         for filename, model, converters in SEED_TABLES:
-            if table_count(db, model) > 0:
+            current_count = current_counts[filename]
+            expected_count = expected_counts[filename]
+
+            if current_count == expected_count:
                 print(f"{filename} zaten dolu, atlandı")
                 continue
+            if current_count > 0:
+                raise RuntimeError(
+                    f"{filename} tablosunda {current_count}/{expected_count} kayıt var. "
+                    "Veritabanı kısmi veya CSV ile uyumsuz. Demo verisini temiz kurmak için "
+                    "backend/kobipilot.db dosyasını silip seed_data.py komutunu tekrar çalıştırın."
+                )
 
-            rows = read_csv(filename)
+            rows = csv_rows[filename]
             records = [model(**convert_row(row, converters)) for row in rows]
             db.add_all(records)
             db.commit()
