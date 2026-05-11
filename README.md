@@ -8,7 +8,7 @@ Küçük işletmelerde sipariş durumu, stok seviyesi, kargo riski ve tedarik ak
 
 ## Çözüm Yaklaşımı
 
-KobiPilot, CSV tabanlı sabit demo verilerini SQLite'a aktarır. FastAPI katmanı sipariş, stok, kargo ve tedarik niyetlerini çözer; ilgili veriyi sorgular; Gemini API anahtarı varsa bu veriyi modele bağlam olarak verir. API anahtarı yoksa da demo güvenilir şekilde deterministik yanıt üretir. Model veya fallback yanıtları demo verisi dışında bilgi uydurmaz.
+KobiPilot, CSV tabanlı sabit demo verilerini SQLite'a aktarır. FastAPI katmanı sipariş, stok, kargo ve tedarik niyetlerini çözer; ilgili veriyi sorgular ve cevabı Gemini API ile üretir. Chat akışında yerel fallback cevap üretilmez; Gemini anahtarı, kota veya bağlantı sorunu varsa kullanıcıya açık hata gösterilir. Model yanıtları demo verisi dışında bilgi uydurmaması için yalnızca SQLite'tan gelen bağlamla sınırlandırılır.
 
 ## Kullanılan Teknolojiler
 
@@ -24,7 +24,7 @@ KobiPilot, CSV tabanlı sabit demo verilerini SQLite'a aktarır. FastAPI katman�
 
 - `backend/app/models.py`: CSV kolonlarına göre SQLAlchemy modelleri
 - `backend/app/seed_data.py`: CSV dosyalarını SQLite'a aktarır
-- `backend/app/crud.py`: sorgular, niyet çıkarımı ve fallback cevaplar
+- `backend/app/crud.py`: sorgular, niyet çıkarımı ve Gemini için veri bağlamı
 - `backend/app/ai_service.py`: Gemini entegrasyonu
 - `backend/app/routers/`: REST endpointleri
 - `frontend/src/pages/ChatPage.jsx`: chat deneyimi
@@ -71,7 +71,7 @@ npm install
 npm run dev
 ```
 
-Frontend varsayılan olarak `http://127.0.0.1:5173`, backend `http://127.0.0.1:8000` üzerinden çalışır. Gerekirse frontend için `VITE_API_BASE_URL` ayarlanabilir.
+Frontend varsayılan olarak `http://127.0.0.1:5173`, backend `http://127.0.0.1:8000` üzerinden çalışır. Gerekirse frontend için `VITE_API_BASE_URL` ayarlanabilir. API istekleri varsayılan olarak 45 saniyede zaman aşımına düşer; bu süre `VITE_API_TIMEOUT_MS` ile değiştirilebilir.
 
 ## .env Ayarı
 
@@ -80,9 +80,10 @@ Frontend varsayılan olarak `http://127.0.0.1:5173`, backend `http://127.0.0.1:8
 ```env
 GEMINI_API_KEY=your_api_key_here
 GEMINI_MODEL=gemini-2.5-flash
+GEMINI_TIMEOUT_SECONDS=30
 ```
 
-Anahtar yoksa uygulama demo verilerine dayalı yerel fallback cevaplarıyla çalışır.
+Anahtar yoksa veya Gemini kota/bağlantı hatası verirse chat endpointi yerel cevap üretmez; arayüzde hata mesajı gösterir.
 
 ## Seed Kullanımı
 
@@ -91,7 +92,7 @@ cd backend
 python app/seed_data.py
 ```
 
-Script tabloları oluşturur, CSV dosyalarını okur ve boş tablolara veri aktarır. Veritabanı doluysa tekrar veri eklemez ve `Veritabanı zaten dolu, seed atlandı` mesajı basar. Rastgele veri üretimi yoktur.
+Script tabloları oluşturur, CSV dosyalarını okur ve boş tablolara veri aktarır. Veritabanı CSV kayıt sayılarıyla uyumlu şekilde doluysa tekrar veri eklemez ve `Veritabanı zaten dolu, seed atlandı` mesajı basar. Bir tablo kısmi dolu veya CSV ile uyumsuz görünürse sessizce geçmez; temiz kurulum için `backend/kobipilot.db` dosyasını silip seed komutunu yeniden çalıştırmanızı ister. Rastgele veri üretimi yoktur.
 
 ## API Endpointleri
 
@@ -131,6 +132,9 @@ Script tabloları oluşturur, CSV dosyalarını okur ve boş tablolara veri akta
 - Müşteriler kimler?
 - Ürünler neler?
 - Tedarikçiler kimler?
+- Siparişler neler?
+- Stokları göster.
+- Kargoları göster.
 
 ## Hackathon Demo Akışı
 

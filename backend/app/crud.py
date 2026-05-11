@@ -1,6 +1,7 @@
 import re
 import unicodedata
 from datetime import date
+from difflib import SequenceMatcher
 from typing import Any
 
 from sqlalchemy import desc, func, select
@@ -40,6 +41,33 @@ def normalize_text(value: str) -> str:
     normalized = value.translate(translation).casefold()
     normalized = unicodedata.normalize("NFKD", normalized)
     return "".join(char for char in normalized if not unicodedata.combining(char))
+
+
+def text_words(value: str) -> list[str]:
+    return [
+        word
+        for word in re.findall(r"[a-z0-9]+", normalize_text(value))
+        if len(word) > 1 and not word.isdigit()
+    ]
+
+
+def token_matches(term: str, token: str, min_ratio: float = 0.84) -> bool:
+    if term == token:
+        return True
+    if len(term) >= 4 and (term in token or token in term):
+        return True
+    return SequenceMatcher(None, term, token).ratio() >= min_ratio
+
+
+def terms_match_message(
+    terms: list[str],
+    message_words: list[str],
+    min_ratio: float = 0.84,
+) -> bool:
+    return bool(terms) and all(
+        any(token_matches(term, word, min_ratio) for word in message_words)
+        for term in terms
+    )
 
 
 def serialize_date(value: Any) -> Any:
@@ -200,19 +228,18 @@ def get_orders(db: Session) -> list[dict[str, Any]]:
 
 def find_customer_by_message(db: Session, message: str) -> Customer | None:
     message_normalized = normalize_text(message)
+    message_words = text_words(message)
     customers = db.scalars(select(Customer)).all()
 
     for customer in sorted(customers, key=lambda item: len(item.full_name), reverse=True):
         customer_normalized = normalize_text(customer.full_name)
-        name_words = [
-            word
-            for word in re.findall(r"[a-z0-9]+", customer_normalized)
-            if len(word) > 1 and not word.isdigit()
-        ]
+        name_words = text_words(customer.full_name)
 
         if customer_normalized in message_normalized:
             return customer
         if len(name_words) >= 2 and all(word in message_normalized for word in name_words):
+            return customer
+        if len(name_words) >= 2 and terms_match_message(name_words, message_words, min_ratio=0.82):
             return customer
     return None
 
@@ -253,47 +280,57 @@ def get_orders_by_status(db: Session, status: str) -> list[dict[str, Any]]:
             joinedload(Order.product),
             joinedload(Order.shipment),
         )
-        .where(func.lower(Order.order_status).like(f"%{status.lower()}%"))
         .order_by(Order.order_date.desc())
     ).all()
-    return [order_to_detail(order) for order in orders if order_to_detail(order)]
+    normalized_status = normalize_text(status)
+    return [
+        order_to_detail(order)
+        for order in orders
+        if normalized_status in normalize_text(order.order_status) and order_to_detail(order)
+    ]
 
 
 def find_product_by_message(db: Session, message: str) -> Product | None:
     message_normalized = normalize_text(message)
+    message_words = text_words(message)
     products = db.scalars(select(Product).options(joinedload(Product.supplier))).all()
 
     for product in sorted(products, key=lambda item: len(item.name), reverse=True):
         product_normalized = normalize_text(product.name)
-        significant_words = [
-            word
-            for word in re.findall(r"[a-z0-9]+", product_normalized)
-            if len(word) > 1 and not word.isdigit()
-        ]
+        significant_words = text_words(product.name)
 
         if product_normalized in message_normalized:
             return product
         if len(significant_words) >= 2 and all(word in message_normalized for word in significant_words[:2]):
+            return product
+        if len(significant_words) >= 2 and terms_match_message(
+            significant_words[:2],
+            message_words,
+            min_ratio=0.82,
+        ):
             return product
     return None
 
 
 def find_supplier_by_message(db: Session, message: str) -> Supplier | None:
     message_normalized = normalize_text(message)
+    message_words = text_words(message)
     suppliers = db.scalars(select(Supplier)).all()
 
     for supplier in sorted(suppliers, key=lambda item: len(item.name), reverse=True):
         supplier_normalized = normalize_text(supplier.name)
         group_normalized = normalize_text(supplier.product_group)
-        supplier_words = [
-            word
-            for word in re.findall(r"[a-z0-9]+", supplier_normalized)
-            if len(word) > 2 and not word.isdigit()
-        ]
+        supplier_words = [word for word in text_words(supplier.name) if len(word) > 2]
 
         if supplier_normalized in message_normalized or group_normalized in message_normalized:
             return supplier
         if len(supplier_words) >= 2 and all(word in message_normalized for word in supplier_words[:2]):
+            return supplier
+        if len(supplier_words) >= 2 and terms_match_message(
+            supplier_words[:2],
+            message_words,
+            min_ratio=0.82,
+        ):
             return supplier
     return None
 
@@ -330,7 +367,7 @@ def detect_order_status(message: str) -> str | None:
         "teslim edildi": ["teslim edildi", "teslim olan", "teslim edilen"],
         "kargoda": ["kargoda"],
         "hazırlanıyor": ["hazirlaniyor", "hazirlanan", "hazirlik"],
-        "iptal edildi": ["iptal"],
+        "iptal edildi": ["iptal", "iptal edilen", "iptal edildi"],
     }
     for status, aliases in status_map.items():
         if any(alias in normalized for alias in aliases):
@@ -613,15 +650,27 @@ def classify_intent(db: Session, message: str) -> str:
         word in normalized
         for word in ["siparis", "kargo", "teslim", "durum", "urun", "urunu", "musteri"]
     )
+    contact_words = ["mail", "eposta", "e-posta", "e posta", "telefon", "iletisim"]
+    procurement_words = ["tedarik", "satinalma", "satin alma", "oneri", "onerisi"]
+    draft_words = ["taslak", "mail taslagi", "eposta taslagi", "e-posta taslagi"]
 
     if any(word in normalized for word in ["operasyon", "ozet", "yonetici", "dashboard", "panel"]):
         return "yönetici operasyon özeti"
+    if customer is not None and any(word in normalized for word in contact_words):
+        return "müşteri sorgulama"
     if (
         any(word in normalized for word in ["tedarikci", "tedarikciler"])
         and not any(word in normalized for word in ["oneri", "onerisi", "mail", "eposta", "taslak"])
     ):
         return "tedarikçi sorgulama"
-    if any(word in normalized for word in ["tedarik", "satinalma", "satin alma", "oneri", "onerisi", "mail", "eposta", "taslak"]):
+    if supplier is not None and any(word in normalized for word in procurement_words + draft_words):
+        return "tedarik önerisi"
+    if supplier is not None and any(word in normalized for word in contact_words):
+        return "tedarikçi sorgulama"
+    if (
+        any(word in normalized for word in procurement_words)
+        or (product is not None and any(word in normalized for word in contact_words + draft_words))
+    ):
         return "tedarik önerisi"
     if "kritik" in normalized and has_stock_word:
         return "kritik stok sorgulama"
@@ -661,16 +710,25 @@ def fallback_answer(
         order = related_data["order"]
         shipment = order.get("shipment")
         product_name = order.get("product", {}).get("name")
+        customer_name = order.get("customer", {}).get("full_name")
+        order_text = (
+            f"{order['order_id']} numaralı sipariş {order['order_status']} durumunda. "
+            f"Müşteri: {customer_name}"
+            f" ({order['customer']['email']}, {order['customer']['phone']}, {order['customer']['city']}). "
+            f"Ürün: {product_name}, adet: {order['quantity']}. "
+            f"Ödeme: {order['payment_status']}. Kanal: {order['channel']}. "
+            f"Tutar: {order['total_amount_try']} TL. Sipariş tarihi: {order['order_date']}."
+        )
         if shipment:
             risk_text = "gecikme riski var" if shipment["delay_risk"] else "gecikme riski yok"
             return (
-                f"{order['order_id']} numaralı sipariş {order['order_status']} durumunda. "
-                f"Ürün: {product_name}. Kargo: {shipment['cargo_company']} - "
-                f"{shipment['shipment_status']}. {risk_text.capitalize()}."
+                f"{order_text} Kargo: {shipment['cargo_company']} - {shipment['shipment_status']}. "
+                f"Takip no: {shipment['tracking_no']}. Tahmini teslim: "
+                f"{shipment['estimated_delivery_date']}. Teslim şehri: {shipment['delivery_city']}. "
+                f"Son güncelleme: {shipment['last_update']}. {risk_text.capitalize()}."
             )
         return (
-            f"{order['order_id']} numaralı sipariş {order['order_status']} durumunda. "
-            "Bu sipariş için kargo kaydı demo verilerinde bulunamadı."
+            f"{order_text} Bu sipariş için kargo kaydı demo verilerinde bulunamadı."
         )
 
     if intent in {"sipariş sorgulama", "kargo sorgulama"} and related_data.get("customer_orders"):
@@ -717,8 +775,21 @@ def fallback_answer(
         shipments = related_data["delayed_shipments"]
         if not shipments:
             return "Demo verilerinde gecikme riski olan kargo bulunmuyor."
-        order_ids = ", ".join(str(item["order_id"]) for item in shipments)
-        return f"Gecikme riski olan kargolar: {order_ids}. Detayları operasyon panelinden takip edebilirsiniz."
+        shipment_text = "; ".join(
+            f"#{item['order_id']} {item['cargo_company']} - {item['shipment_status']}, "
+            f"takip {item['tracking_no']}, tahmini teslim {item['estimated_delivery_date']}"
+            for item in shipments[:6]
+        )
+        return f"Gecikme riski olan kargolar: {shipment_text}."
+
+    if intent == "kargo sorgulama" and related_data.get("shipments"):
+        shipments = related_data["shipments"]
+        shipment_text = "; ".join(
+            f"#{item['order_id']} {item['cargo_company']} - {item['shipment_status']}, "
+            f"takip {item['tracking_no']}, gecikme riski {'var' if item['delay_risk'] else 'yok'}"
+            for item in shipments[:8]
+        )
+        return f"Demo verilerindeki kargolardan bazıları: {shipment_text}."
 
     if intent == "kargo sorgulama" and related_data.get("shipment"):
         shipment = related_data["shipment"]
@@ -727,7 +798,9 @@ def fallback_answer(
         product_text = f" Ürün: {order['product']['name']}." if order else ""
         return (
             f"{shipment['tracking_no']} takip numaralı kargo {shipment['cargo_company']} ile "
-            f"{shipment['shipment_status']} durumunda.{product_text} {risk_text.capitalize()}."
+            f"{shipment['shipment_status']} durumunda.{product_text} Teslim şehri: "
+            f"{shipment['delivery_city']}. Tahmini teslim: {shipment['estimated_delivery_date']}. "
+            f"Son güncelleme: {shipment['last_update']}. {risk_text.capitalize()}."
         )
 
     if intent == "kargo sorgulama" and related_data.get("shipments_by_cargo_company"):
@@ -745,14 +818,30 @@ def fallback_answer(
         status = "kritik seviyede" if inventory["is_critical"] else "yeterli seviyede"
         return (
             f"{product['name']} stoğu {inventory['stock_quantity']} {product['unit']}. "
-            f"Kritik eşik {inventory['critical_threshold']}; stok {status}."
+            f"Kritik eşik {inventory['critical_threshold']}; stok {status}. "
+            f"Yeniden sipariş miktarı {inventory['reorder_quantity']} {product['unit']}. "
+            f"Depo lokasyonu: {inventory['warehouse_location']}. "
+            f"Son güncelleme: {inventory['updated_at']}."
         )
+
+    if intent == "stok sorgulama" and related_data.get("inventory_items"):
+        items = related_data["inventory_items"]
+        item_text = "; ".join(
+            f"{item['product']['name']}: {item['stock_quantity']} {item['product']['unit']}, "
+            f"eşik {item['critical_threshold']}, depo {item['warehouse_location']}"
+            for item in items[:10]
+        )
+        return f"Demo stok kayıtlarından bazıları: {item_text}."
 
     if intent == "kritik stok sorgulama" and "critical_inventory" in related_data:
         items = related_data["critical_inventory"]
         if not items:
             return "Demo verilerinde kritik stokta ürün bulunmuyor."
-        names = ", ".join(f"{item['product']['name']} ({item['stock_quantity']})" for item in items[:6])
+        names = ", ".join(
+            f"{item['product']['name']} ({item['stock_quantity']}/{item['critical_threshold']}, "
+            f"depo {item['warehouse_location']})"
+            for item in items[:6]
+        )
         return f"Kritik stoktaki ürünler: {names}."
 
     if intent == "tedarik önerisi":
@@ -769,12 +858,20 @@ def fallback_answer(
                 )
             return (
                 f"{product['name']} için tedarik önerisi var. "
+                f"Mevcut stok {recommendation['current_stock']} {product['unit']}, "
+                f"kritik eşik {recommendation['critical_threshold']}. "
                 f"Önerilen miktar {recommendation['recommended_quantity']} {product['unit']}; "
-                f"tedarikçi {supplier['name']}."
+                f"aciliyet {recommendation['urgency']}. Gerekçe: {recommendation['reason']}. "
+                f"Tedarikçi {supplier['name']} ({supplier['contact_person']}, "
+                f"{supplier['contact_email']}, {supplier['phone']})."
             )
         recommendations = related_data.get("procurement_recommendations", [])
         if recommendations:
-            names = ", ".join(item["product"]["name"] for item in recommendations[:6])
+            names = ", ".join(
+                f"{item['product']['name']} ({item['current_stock']}/{item['critical_threshold']}, "
+                f"{item['supplier']['name']}, {item['urgency']})"
+                for item in recommendations[:6]
+            )
             return f"Tedarik önerisi olan ürünler: {names}."
         supplier_context = related_data.get("supplier_context")
         if supplier_context:
@@ -794,6 +891,7 @@ def fallback_answer(
         return (
             f"{supplier['name']} {supplier['city']} merkezli tedarikçidir. "
             f"Yetkili: {supplier['contact_person']}, e-posta: {supplier['contact_email']}. "
+            f"Telefon: {supplier['phone']}. Ürün grubu: {supplier['product_group']}. "
             f"Ortalama termin {supplier['average_lead_time_days']} gün, minimum sipariş "
             f"{supplier['minimum_order_quantity']}. Ürünler: {products}. "
             f"{recommendation_count} tedarik önerisi bulunuyor."
@@ -801,7 +899,11 @@ def fallback_answer(
 
     if intent == "tedarikçi sorgulama" and related_data.get("suppliers"):
         suppliers = related_data["suppliers"]
-        names = ", ".join(supplier["name"] for supplier in suppliers[:8])
+        names = "; ".join(
+            f"{supplier['name']} ({supplier['city']}, {supplier['product_group']}, "
+            f"{supplier['contact_email']})"
+            for supplier in suppliers[:8]
+        )
         return f"Demo verilerindeki tedarikçiler: {names}."
 
     if intent == "ürün sorgulama" and related_data.get("product_context"):
@@ -812,16 +914,31 @@ def fallback_answer(
         stock_text = ""
         if inventory:
             stock_status = "kritik" if inventory["is_critical"] else "yeterli"
-            stock_text = f" Stok: {inventory['stock_quantity']} {product['unit']} ({stock_status})."
-        supplier_text = f" Tedarikçi: {supplier['name']}." if supplier else ""
+            stock_text = (
+                f" Stok: {inventory['stock_quantity']} {product['unit']} ({stock_status}), "
+                f"kritik eşik {inventory['critical_threshold']}, yeniden sipariş "
+                f"{inventory['reorder_quantity']} {product['unit']}, depo "
+                f"{inventory['warehouse_location']}, güncelleme {inventory['updated_at']}."
+            )
+        supplier_text = (
+            f" Tedarikçi: {supplier['name']} ({supplier['contact_person']}, "
+            f"{supplier['contact_email']}, {supplier['phone']})."
+            if supplier
+            else ""
+        )
         return (
             f"{product['name']} ürünü {product['category']} kategorisinde. "
-            f"Fiyatı {product['price_try']} TL, SKU: {product['sku']}.{stock_text}{supplier_text}"
+            f"Fiyatı {product['price_try']} TL, SKU: {product['sku']}, birim: {product['unit']}. "
+            f"Aktiflik durumu: {'aktif' if product['active'] else 'pasif'}.{stock_text}{supplier_text}"
         )
 
     if intent == "ürün sorgulama" and related_data.get("products"):
         products = related_data["products"]
-        names = ", ".join(product["name"] for product in products[:10])
+        names = "; ".join(
+            f"{product['name']} ({product['category']}, {product['price_try']} TL, "
+            f"{'aktif' if product['active'] else 'pasif'})"
+            for product in products[:10]
+        )
         return f"Demo verilerindeki ürünlerden bazıları: {names}."
 
     if intent == "müşteri sorgulama" and related_data.get("customer"):
@@ -829,13 +946,27 @@ def fallback_answer(
         order_count = len(related_data.get("customer_orders", []))
         return (
             f"{customer['full_name']} {customer['city']} şehrinden, segmenti {customer['segment']}. "
+            f"E-posta: {customer['email']}. Telefon: {customer['phone']}. "
+            f"Kayıt tarihi: {customer['created_at']}. "
             f"Demo verilerinde {order_count} siparişi bulunuyor."
         )
 
     if intent == "müşteri sorgulama" and related_data.get("customers"):
         customers = related_data["customers"]
-        names = ", ".join(customer["full_name"] for customer in customers[:10])
+        names = "; ".join(
+            f"{customer['full_name']} ({customer['city']}, {customer['segment']}, {customer['email']})"
+            for customer in customers[:10]
+        )
         return f"Demo verilerindeki müşterilerden bazıları: {names}."
+
+    if intent == "sipariş sorgulama" and related_data.get("orders"):
+        orders = related_data["orders"]
+        order_text = "; ".join(
+            f"#{order['order_id']} {order['customer']['full_name']} - {order['product']['name']}, "
+            f"{order['order_status']}, {order['total_amount_try']} TL"
+            for order in orders[:10]
+        )
+        return f"Demo siparişlerinden bazıları: {order_text}."
 
     if intent == "sipariş sorgulama" and related_data.get("orders_by_status"):
         status = related_data["order_status"]
@@ -843,7 +974,8 @@ def fallback_answer(
         if not orders:
             return f"{status} durumunda sipariş demo verilerinde bulunamadı."
         order_text = "; ".join(
-            f"#{order['order_id']} {order['customer']['full_name']} - {order['product']['name']}"
+            f"#{order['order_id']} {order['customer']['full_name']} - {order['product']['name']} "
+            f"({order['channel']}, {order['total_amount_try']} TL)"
             for order in orders[:8]
         )
         return f"{status} durumundaki siparişler: {order_text}."
@@ -866,15 +998,87 @@ def fallback_answer(
     return NO_DATA_MESSAGE
 
 
-def build_chat_context(db: Session, message: str) -> tuple[str, dict[str, Any], str | None, str]:
-    intent = classify_intent(db, message)
-    order_id = extract_order_id(db, message)
-    product = find_product_by_message(db, message)
-    customer = find_customer_by_message(db, message)
-    supplier = find_supplier_by_message(db, message)
-    shipment = find_shipment_by_tracking(db, message)
-    cargo_company = find_cargo_company_in_message(db, message)
-    order_status = detect_order_status(message)
+def has_lookup_entity(db: Session, message: str) -> bool:
+    return any(
+        [
+            extract_order_id(db, message),
+            find_customer_by_message(db, message),
+            find_product_by_message(db, message),
+            find_supplier_by_message(db, message),
+            find_shipment_by_tracking(db, message),
+            find_cargo_company_in_message(db, message),
+        ]
+    )
+
+
+def resolve_contextual_message(
+    db: Session,
+    message: str,
+    history: list[dict[str, str]] | None,
+) -> str:
+    if has_lookup_entity(db, message):
+        return message
+
+    normalized = normalize_text(message)
+    contextual_words = [
+        "hangi",
+        "nerede",
+        "ne durumda",
+        "durumu",
+        "kac",
+        "adet",
+        "teslim",
+        "mail",
+        "telefon",
+    ]
+    if not any(word in normalized for word in contextual_words):
+        return message
+
+    for item in reversed(history or []):
+        if item.get("role") != "user":
+            continue
+        previous_message = (item.get("content") or "").strip()
+        if previous_message and has_lookup_entity(db, previous_message):
+            return f"{previous_message} {message}"
+    return message
+
+
+def build_answer_focus(message: str, intent: str, related_data: dict[str, Any]) -> str:
+    normalized = normalize_text(message)
+
+    if not related_data:
+        return "Eşleşen demo verisi yoksa yalnızca bulunamadı mesajı ver."
+    if any(word in normalized for word in ["hangi kargo", "kargoda", "kargo nerede", "takip"]):
+        return "Kargo şirketi, kargo durumu, takip numarası ve gecikme riskini tek kısa cevapta ver."
+    if any(word in normalized for word in ["kac", "adet", "stokta", "stok"]):
+        return "Stok miktarı, birim ve kritik/yeterli durumunu söyle; fiyat ve tedarikçi detayı ekleme."
+    if "fiyat" in normalized or "tutar" in normalized:
+        return "Yalnızca sorulan fiyat veya tutar bilgisini kısa cevapla."
+    if any(word in normalized for word in ["mail", "eposta", "e-posta"]):
+        return "Yalnızca ilgili e-posta veya mail taslağı bilgisini ver."
+    if "telefon" in normalized:
+        return "Yalnızca ilgili telefon bilgisini ver."
+    if "teslim" in normalized:
+        return "Teslim durumunu ve doğrudan ilgili sipariş/ürünü kısa cevapla."
+    if intent == "yönetici operasyon özeti":
+        return "Operasyon özetinin ana metriklerini kısa maddesiz cümlelerle ver."
+    return "Sadece kullanıcının sorduğu alanı cevapla; bağlamdaki diğer alanları listeleme."
+
+
+def build_chat_context(
+    db: Session,
+    message: str,
+    history: list[dict[str, str]] | None = None,
+) -> tuple[str, dict[str, Any], str | None, str, str]:
+    resolved_message = resolve_contextual_message(db, message, history)
+    intent = classify_intent(db, resolved_message)
+    order_id = extract_order_id(db, resolved_message)
+    product = find_product_by_message(db, resolved_message)
+    customer = find_customer_by_message(db, resolved_message)
+    supplier = find_supplier_by_message(db, resolved_message)
+    shipment = find_shipment_by_tracking(db, resolved_message)
+    cargo_company = find_cargo_company_in_message(db, resolved_message)
+    order_status = detect_order_status(resolved_message)
     related_data: dict[str, Any] = {}
     suggested_action: str | None = None
 
@@ -909,8 +1113,13 @@ def build_chat_context(db: Session, message: str) -> tuple[str, dict[str, Any], 
         suggested_action = "Firma bazlı riskli kargoları önceliklendir."
 
     elif intent == "kargo sorgulama":
-        related_data["delayed_shipments"] = get_delayed_shipments(db)
-        suggested_action = "Riskli kargoların son durumunu kargo firmalarından teyit et."
+        normalized = normalize_text(message)
+        if "gecikme" in normalized or "risk" in normalized:
+            related_data["delayed_shipments"] = get_delayed_shipments(db)
+            suggested_action = "Riskli kargoların son durumunu kargo firmalarından teyit et."
+        else:
+            related_data["shipments"] = get_shipments(db)
+            suggested_action = "Kargo durumlarını müşterilere güncel bilgiyle paylaş."
 
     elif intent == "stok sorgulama" and product:
         inventory = get_inventory_for_product(db, product.product_id)
@@ -918,6 +1127,10 @@ def build_chat_context(db: Session, message: str) -> tuple[str, dict[str, Any], 
             related_data["inventory"] = inventory
             if inventory["is_critical"]:
                 suggested_action = "Tedarik önerisini kontrol et."
+
+    elif intent == "stok sorgulama":
+        related_data["inventory_items"] = get_inventory(db)
+        suggested_action = "Kritik eşiğe yaklaşan ürünleri tedarik önerileriyle birlikte kontrol et."
 
     elif intent == "kritik stok sorgulama":
         related_data["critical_inventory"] = get_critical_inventory(db)
@@ -972,6 +1185,10 @@ def build_chat_context(db: Session, message: str) -> tuple[str, dict[str, Any], 
         related_data["orders_by_status"] = get_orders_by_status(db, order_status)
         suggested_action = "Bu durumdaki siparişleri operasyon önceliğine göre takip et."
 
+    elif intent == "sipariş sorgulama":
+        related_data["orders"] = get_orders(db)
+        suggested_action = "Son siparişleri durum ve kargo bilgisine göre takip et."
+
     elif intent == "yönetici operasyon özeti":
         related_data["summary"] = get_dashboard_summary(db)
         suggested_action = "Önce gecikme riski ve kritik stok aksiyonlarını kapat."
@@ -986,8 +1203,8 @@ def build_chat_context(db: Session, message: str) -> tuple[str, dict[str, Any], 
             "yönetici operasyon özeti",
         ]
 
-    answer = fallback_answer(message, intent, related_data, suggested_action)
-    return intent, related_data, suggested_action, answer
+    answer_focus = build_answer_focus(message, intent, related_data)
+    return intent, related_data, suggested_action, answer_focus, resolved_message
 
 
 def build_supplier_email_context(

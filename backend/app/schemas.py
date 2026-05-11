@@ -3,8 +3,14 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class ChatHistoryItem(BaseModel):
+    role: str = Field(..., pattern="^(user|assistant)$")
+    content: str = Field(..., min_length=1, max_length=1000)
+
+
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=1000)
+    history: list[ChatHistoryItem] = Field(default_factory=list, max_length=10)
 
 
 class ChatResponse(BaseModel):
@@ -12,6 +18,8 @@ class ChatResponse(BaseModel):
     intent: str
     related_data: dict[str, Any]
     suggested_action: str | None = None
+    answer_source: str = "gemini"
+    model: str
 
 
 class SupplierEmailRequest(BaseModel):

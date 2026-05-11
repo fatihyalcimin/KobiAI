@@ -18,7 +18,10 @@ export default function ChatPage() {
     setIsLoading(true);
 
     try {
-      const response = await sendChatMessage(content);
+      const history = messages
+        .slice(-8)
+        .map(({ role, content: messageContent }) => ({ role, content: messageContent }));
+      const response = await sendChatMessage(content, history);
       setMessages((current) => [
         ...current,
         {
@@ -26,7 +29,8 @@ export default function ChatPage() {
           role: "assistant",
           content: response.answer,
           intent: response.intent,
-          suggestedAction: response.suggested_action,
+          answerSource: response.answer_source,
+          model: response.model,
         },
       ]);
     } catch (error) {
