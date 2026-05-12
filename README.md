@@ -8,7 +8,7 @@ Küçük işletmelerde sipariş durumu, stok seviyesi, kargo riski ve tedarik ak
 
 ## Çözüm Yaklaşımı
 
-KobiPilot, CSV tabanlı sabit demo verilerini SQLite'a aktarır. FastAPI katmanı sipariş, stok, kargo ve tedarik niyetlerini çözer; ilgili veriyi sorgular ve cevabı Gemini API ile üretir. Chat akışında yerel fallback cevap üretilmez; Gemini anahtarı, kota veya bağlantı sorunu varsa kullanıcıya açık hata gösterilir. Model yanıtları demo verisi dışında bilgi uydurmaması için yalnızca SQLite'tan gelen bağlamla sınırlandırılır.
+KobiPilot, CSV tabanlı sabit demo verilerini SQLite'a aktarır. FastAPI katmanı sipariş, stok, kargo ve tedarik niyetlerini çözer; ilgili veriyi sorgular ve cevabı OpenAI-compatible LLM API ile üretir. Chat akışında yerel fallback cevap üretilmez; API anahtarı, kota veya bağlantı sorunu varsa kullanıcıya açık hata gösterilir. Model yanıtları demo verisi dışında bilgi uydurmaması için yalnızca SQLite'tan gelen bağlamla sınırlandırılır.
 
 ## Kullanılan Teknolojiler
 
@@ -17,15 +17,15 @@ KobiPilot, CSV tabanlı sabit demo verilerini SQLite'a aktarır. FastAPI katman�
 - Backend: Python + FastAPI
 - Veritabanı: SQLite
 - ORM: SQLAlchemy
-- AI: Gemini API
+- AI: OpenAI-compatible LLM API
 - API haberleşmesi: REST
 
 ## Mimari
 
 - `backend/app/models.py`: CSV kolonlarına göre SQLAlchemy modelleri
 - `backend/app/seed_data.py`: CSV dosyalarını SQLite'a aktarır
-- `backend/app/crud.py`: sorgular, niyet çıkarımı ve Gemini için veri bağlamı
-- `backend/app/ai_service.py`: Gemini entegrasyonu
+- `backend/app/crud.py`: sorgular, niyet çıkarımı ve LLM için veri bağlamı
+- `backend/app/ai_service.py`: OpenAI-compatible LLM entegrasyonu
 - `backend/app/routers/`: REST endpointleri
 - `frontend/src/pages/ChatPage.jsx`: chat deneyimi
 - `frontend/src/pages/DashboardPage.jsx`: operasyon paneli
@@ -75,15 +75,16 @@ Frontend varsayılan olarak `http://127.0.0.1:5173`, backend `http://127.0.0.1:8
 
 ## .env Ayarı
 
-`backend/.env.example` dosyasını `backend/.env` olarak kopyalayın ve Gemini anahtarınızı girin:
+`backend/.env.example` dosyasını `backend/.env` olarak kopyalayın ve OpenAI API anahtarınızı girin:
 
 ```env
-GEMINI_API_KEY=your_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
-GEMINI_TIMEOUT_SECONDS=30
+OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_API_URL=https://skystudio.skymod.tech/api/workflow/llm/v1/
+OPENAI_MODEL=gpt-5.4
+OPENAI_TIMEOUT_SECONDS=30
 ```
 
-Anahtar yoksa veya Gemini kota/bağlantı hatası verirse chat endpointi yerel cevap üretmez; arayüzde hata mesajı gösterir.
+Anahtar yoksa veya LLM kota/bağlantı hatası verirse chat endpointi yerel cevap üretmez; arayüzde hata mesajı gösterir.
 
 ## Seed Kullanımı
 

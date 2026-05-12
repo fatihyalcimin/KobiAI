@@ -18,7 +18,7 @@ class ChatResponse(BaseModel):
     intent: str
     related_data: dict[str, Any]
     suggested_action: str | None = None
-    answer_source: str = "gemini"
+    answer_source: str = "openai"
     model: str
 
 

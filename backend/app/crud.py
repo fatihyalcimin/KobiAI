@@ -19,6 +19,7 @@ from .models import (
 
 
 NO_DATA_MESSAGE = "Bu bilgi mevcut demo verilerinde bulunamadı."
+MAX_CONTEXT_RESULTS = 20
 
 
 def normalize_text(value: str) -> str:
@@ -54,7 +55,9 @@ def text_words(value: str) -> list[str]:
 def token_matches(term: str, token: str, min_ratio: float = 0.84) -> bool:
     if term == token:
         return True
-    if len(term) >= 4 and (term in token or token in term):
+    if min(len(term), len(token)) < 4:
+        return False
+    if term in token or token in term:
         return True
     return SequenceMatcher(None, term, token).ratio() >= min_ratio
 
@@ -272,6 +275,39 @@ def get_orders_for_product(db: Session, product_id: int) -> list[dict[str, Any]]
     return [order_to_detail(order) for order in orders if order_to_detail(order)]
 
 
+def get_orders_for_customer_and_product(
+    db: Session,
+    customer_id: int,
+    product_id: int,
+) -> list[dict[str, Any]]:
+    orders = db.scalars(
+        select(Order)
+        .options(
+            joinedload(Order.customer),
+            joinedload(Order.product),
+            joinedload(Order.shipment),
+        )
+        .where(Order.customer_id == customer_id, Order.product_id == product_id)
+        .order_by(Order.order_date.desc())
+    ).all()
+    return [order_to_detail(order) for order in orders if order_to_detail(order)]
+
+
+def get_orders_for_supplier(db: Session, supplier_id: int) -> list[dict[str, Any]]:
+    orders = db.scalars(
+        select(Order)
+        .join(Product, Product.product_id == Order.product_id)
+        .options(
+            joinedload(Order.customer),
+            joinedload(Order.product),
+            joinedload(Order.shipment),
+        )
+        .where(Product.supplier_id == supplier_id)
+        .order_by(Order.order_date.desc())
+    ).all()
+    return [order_to_detail(order) for order in orders if order_to_detail(order)]
+
+
 def get_orders_by_status(db: Session, status: str) -> list[dict[str, Any]]:
     orders = db.scalars(
         select(Order)
@@ -318,16 +354,34 @@ def find_supplier_by_message(db: Session, message: str) -> Supplier | None:
     suppliers = db.scalars(select(Supplier)).all()
 
     for supplier in sorted(suppliers, key=lambda item: len(item.name), reverse=True):
-        supplier_normalized = normalize_text(supplier.name)
+        searchable_values = [
+            supplier.name,
+            supplier.contact_person,
+            supplier.contact_email,
+            supplier.phone,
+            supplier.city,
+            supplier.product_group,
+        ]
+        searchable_text = " ".join(searchable_values)
+        supplier_normalized = normalize_text(searchable_text)
         group_normalized = normalize_text(supplier.product_group)
         supplier_words = [word for word in text_words(supplier.name) if len(word) > 2]
+        contact_words = [word for word in text_words(supplier.contact_person) if len(word) > 2]
 
-        if supplier_normalized in message_normalized or group_normalized in message_normalized:
+        if supplier_normalized and supplier_normalized in message_normalized:
+            return supplier
+        if group_normalized and group_normalized in message_normalized:
             return supplier
         if len(supplier_words) >= 2 and all(word in message_normalized for word in supplier_words[:2]):
             return supplier
         if len(supplier_words) >= 2 and terms_match_message(
             supplier_words[:2],
+            message_words,
+            min_ratio=0.82,
+        ):
+            return supplier
+        if len(contact_words) >= 2 and terms_match_message(
+            contact_words[:2],
             message_words,
             min_ratio=0.82,
         ):
@@ -646,9 +700,28 @@ def classify_intent(db: Session, message: str) -> str:
     tracking = find_shipment_by_tracking(db, message)
     order_status = detect_order_status(message)
     has_stock_word = any(word in normalized for word in ["stok", "stogu", "envanter"])
+    has_order_word = any(
+        word in normalized
+        for word in ["siparis", "siparisler", "siparisi", "numara", "numaralari", "listele"]
+    )
     has_order_context = any(
         word in normalized
-        for word in ["siparis", "kargo", "teslim", "durum", "urun", "urunu", "musteri"]
+        for word in [
+            "siparis",
+            "siparisler",
+            "siparisi",
+            "numara",
+            "numaralari",
+            "listele",
+            "kargo",
+            "teslim",
+            "durum",
+            "urun",
+            "urunu",
+            "musteri",
+            "kim",
+            "kimin",
+        ]
     )
     contact_words = ["mail", "eposta", "e-posta", "e posta", "telefon", "iletisim"]
     procurement_words = ["tedarik", "satinalma", "satin alma", "oneri", "onerisi"]
@@ -682,6 +755,8 @@ def classify_intent(db: Session, message: str) -> str:
         return "stok sorgulama"
     if customer is not None and has_order_context:
         return "sipariş sorgulama"
+    if product is not None and has_order_word:
+        return "sipariş sorgulama"
     if customer is not None:
         return "müşteri sorgulama"
     if supplier is not None or "tedarikci" in normalized or "tedarikciler" in normalized:
@@ -695,6 +770,40 @@ def classify_intent(db: Session, message: str) -> str:
     return "genel yardım"
 
 
+def wants_order_results(message: str) -> bool:
+    normalized = normalize_text(message)
+    return any(
+        word in normalized
+        for word in [
+            "siparis",
+            "siparisler",
+            "siparisi",
+            "numara",
+            "numaralari",
+            "listele",
+            "kimin",
+            "kim aldi",
+            "hangi musteri",
+            "hangi urun",
+        ]
+    )
+
+
+def format_order_result(order: dict[str, Any], include_customer: bool = True) -> str:
+    customer = order.get("customer") or {}
+    product = order.get("product") or {}
+    shipment = order.get("shipment") or {}
+    customer_text = f"{customer.get('full_name')} - " if include_customer and customer else ""
+    shipment_text = ""
+    if shipment:
+        shipment_text = f", {shipment.get('cargo_company')} {shipment.get('shipment_status')}"
+    return (
+        f"#{order['order_id']} {customer_text}{product.get('name')}, "
+        f"{order.get('order_status')}, {order.get('quantity')} adet, "
+        f"{order.get('total_amount_try')} TL{shipment_text}"
+    )
+
+
 def fallback_answer(
     message: str,
     intent: str,
@@ -705,6 +814,30 @@ def fallback_answer(
         return NO_DATA_MESSAGE
 
     normalized = normalize_text(message)
+
+    if related_data.get("matching_orders"):
+        orders = related_data["matching_orders"]
+        order_text = "; ".join(format_order_result(order) for order in orders[:MAX_CONTEXT_RESULTS])
+        return f"Sorguyla eşleşen siparişler: {order_text}."
+
+    if related_data.get("customer_orders") and wants_order_results(message):
+        customer = related_data.get("customer") or {}
+        orders = related_data["customer_orders"]
+        if not orders:
+            return f"{customer.get('full_name', 'Bu müşteri')} adına demo verilerinde sipariş bulunamadı."
+        order_text = "; ".join(
+            format_order_result(order, include_customer=False)
+            for order in orders[:MAX_CONTEXT_RESULTS]
+        )
+        return f"{customer['full_name']} adına bulunan siparişler: {order_text}."
+
+    if related_data.get("product_orders") and wants_order_results(message):
+        product = related_data.get("product") or related_data.get("product_context", {}).get("product") or {}
+        orders = related_data["product_orders"]
+        if not orders:
+            return f"{product.get('name', 'Bu ürün')} için demo verilerinde sipariş bulunamadı."
+        order_text = "; ".join(format_order_result(order) for order in orders[:MAX_CONTEXT_RESULTS])
+        return f"{product['name']} için bulunan siparişler: {order_text}."
 
     if intent in {"sipariş sorgulama", "kargo sorgulama"} and related_data.get("order"):
         order = related_data["order"]
@@ -1050,8 +1183,12 @@ def build_answer_focus(message: str, intent: str, related_data: dict[str, Any]) 
         return "Eşleşen demo verisi yoksa yalnızca bulunamadı mesajı ver."
     if any(word in normalized for word in ["hangi kargo", "kargoda", "kargo nerede", "takip"]):
         return "Kargo şirketi, kargo durumu, takip numarası ve gecikme riskini tek kısa cevapta ver."
+    if wants_order_results(message):
+        return "İlgili sipariş numaralarını, ürünleri, durumları ve gerekliyse kargo bilgisini listele."
     if any(word in normalized for word in ["kac", "adet", "stokta", "stok"]):
         return "Stok miktarı, birim ve kritik/yeterli durumunu söyle; fiyat ve tedarikçi detayı ekleme."
+    if "sehir" in normalized or "city" in normalized:
+        return "Yalnızca ilgili şehir bilgisini kısa cevapla."
     if "fiyat" in normalized or "tutar" in normalized:
         return "Yalnızca sorulan fiyat veya tutar bilgisini kısa cevapla."
     if any(word in normalized for word in ["mail", "eposta", "e-posta"]):
@@ -1072,6 +1209,7 @@ def build_chat_context(
 ) -> tuple[str, dict[str, Any], str | None, str, str]:
     resolved_message = resolve_contextual_message(db, message, history)
     intent = classify_intent(db, resolved_message)
+    normalized = normalize_text(resolved_message)
     order_id = extract_order_id(db, resolved_message)
     product = find_product_by_message(db, resolved_message)
     customer = find_customer_by_message(db, resolved_message)
@@ -1082,38 +1220,85 @@ def build_chat_context(
     related_data: dict[str, Any] = {}
     suggested_action: str | None = None
 
-    if intent in {"sipariş sorgulama", "kargo sorgulama"} and order_id:
+    if order_id:
         order = get_order_detail(db, order_id)
         if order:
             related_data["order"] = order
-            if order.get("shipment", {}).get("delay_risk"):
+            order_shipment = order.get("shipment") or {}
+            if order_shipment.get("delay_risk"):
                 suggested_action = "Kargo firması ile gecikme riski için takip güncellemesi alın."
-            elif order.get("shipment"):
+            elif order_shipment:
                 suggested_action = "Müşteriye mevcut kargo durumunu paylaş."
 
-    elif intent == "kargo sorgulama" and shipment:
+    if shipment:
         related_data["shipment"] = {
             **shipment_to_dict(shipment),
             "order": order_to_detail(shipment.order),
         }
-        suggested_action = "Takip numarasına göre kargo durumunu müşteriye ilet."
+        suggested_action = suggested_action or "Takip numarasına göre kargo durumunu müşteriye ilet."
 
-    elif intent in {"sipariş sorgulama", "kargo sorgulama"} and customer:
+    if customer:
         customer_orders = get_orders_for_customer(db, customer.customer_id)
         related_data["customer"] = customer_to_dict(customer)
         related_data["customer_orders"] = customer_orders
-        if any(order.get("shipment", {}).get("delay_risk") for order in customer_orders):
-            suggested_action = "Gecikme riski olan müşteri siparişini öncelikli takip et."
+        if any((order.get("shipment") or {}).get("delay_risk") for order in customer_orders):
+            suggested_action = suggested_action or "Gecikme riski olan müşteri siparişini öncelikli takip et."
         else:
-            suggested_action = "Müşteriye sipariş durumlarını özetle."
+            suggested_action = suggested_action or "Müşteriye sipariş durumlarını özetle."
 
-    elif intent == "kargo sorgulama" and cargo_company:
+    if product:
+        product_context = get_product_context(db, product.product_id)
+        if product_context:
+            related_data["product"] = product_context["product"]
+            related_data["product_context"] = product_context
+            related_data["product_orders"] = get_orders_for_product(db, product.product_id)
+            if product_context.get("inventory"):
+                related_data["inventory"] = product_context["inventory"]
+            if product_context.get("procurement_recommendation"):
+                related_data["recommendation"] = product_context["procurement_recommendation"]
+            suggested_action = suggested_action or "Ürün için sipariş, stok ve tedarik durumunu birlikte değerlendir."
+
+    if customer and product:
+        matching_orders = get_orders_for_customer_and_product(
+            db,
+            customer.customer_id,
+            product.product_id,
+        )
+        if matching_orders:
+            related_data["matching_orders"] = matching_orders
+            suggested_action = "Müşteri ve ürün eşleşen siparişleri üzerinden yanıt ver."
+
+    if supplier:
+        supplier_context = get_supplier_context(db, supplier.supplier_id)
+        if supplier_context:
+            related_data["supplier_context"] = supplier_context
+            related_data["supplier_orders"] = get_orders_for_supplier(db, supplier.supplier_id)
+            suggested_action = suggested_action or "Tedarikçi ürünleri, siparişleri ve önerileri üzerinden aksiyon seç."
+
+    if cargo_company:
         related_data["cargo_company"] = cargo_company
         related_data["shipments_by_cargo_company"] = get_shipments_by_cargo_company(db, cargo_company)
-        suggested_action = "Firma bazlı riskli kargoları önceliklendir."
+        suggested_action = suggested_action or "Firma bazlı riskli kargoları önceliklendir."
 
-    elif intent == "kargo sorgulama":
-        normalized = normalize_text(message)
+    if order_status and intent == "sipariş sorgulama":
+        related_data["order_status"] = order_status
+        related_data["orders_by_status"] = get_orders_by_status(db, order_status)
+        suggested_action = suggested_action or "Bu durumdaki siparişleri operasyon önceliğine göre takip et."
+
+    has_specific_context = any(
+        key in related_data
+        for key in [
+            "order",
+            "shipment",
+            "customer",
+            "product_context",
+            "supplier_context",
+            "shipments_by_cargo_company",
+            "orders_by_status",
+        ]
+    )
+
+    if intent == "kargo sorgulama" and not has_specific_context:
         if "gecikme" in normalized or "risk" in normalized:
             related_data["delayed_shipments"] = get_delayed_shipments(db)
             suggested_action = "Riskli kargoların son durumunu kargo firmalarından teyit et."
@@ -1121,79 +1306,47 @@ def build_chat_context(
             related_data["shipments"] = get_shipments(db)
             suggested_action = "Kargo durumlarını müşterilere güncel bilgiyle paylaş."
 
-    elif intent == "stok sorgulama" and product:
-        inventory = get_inventory_for_product(db, product.product_id)
-        if inventory:
-            related_data["inventory"] = inventory
-            if inventory["is_critical"]:
-                suggested_action = "Tedarik önerisini kontrol et."
+    if intent == "stok sorgulama" and product and related_data.get("inventory", {}).get("is_critical"):
+        suggested_action = suggested_action or "Tedarik önerisini kontrol et."
 
-    elif intent == "stok sorgulama":
+    if intent == "stok sorgulama" and not product:
         related_data["inventory_items"] = get_inventory(db)
         suggested_action = "Kritik eşiğe yaklaşan ürünleri tedarik önerileriyle birlikte kontrol et."
 
-    elif intent == "kritik stok sorgulama":
+    if intent == "kritik stok sorgulama":
         related_data["critical_inventory"] = get_critical_inventory(db)
         suggested_action = "Kritik ürünler için tedarik önerilerini gözden geçir."
 
-    elif intent == "tedarik önerisi":
-        if product:
-            recommendation = get_procurement_for_product(db, product.product_id)
-            if recommendation:
-                related_data["recommendation"] = recommendation
-                suggested_action = "Tedarikçiye mail taslağı hazırlanabilir."
-        elif supplier:
-            supplier_context = get_supplier_context(db, supplier.supplier_id)
-            if supplier_context:
-                related_data["supplier_context"] = supplier_context
-                suggested_action = "Tedarikçi ürünleri ve önerileri üzerinden aksiyon seç."
-        else:
-            related_data["procurement_recommendations"] = get_procurement_recommendations(db)
-            suggested_action = "Önceliği yüksek ürünlerden tedarik sürecini başlat."
+    if intent == "tedarik önerisi" and not any(
+        key in related_data for key in ["recommendation", "supplier_context"]
+    ):
+        related_data["procurement_recommendations"] = get_procurement_recommendations(db)
+        suggested_action = "Önceliği yüksek ürünlerden tedarik sürecini başlat."
 
-    elif intent == "tedarikçi sorgulama":
-        if supplier:
-            supplier_context = get_supplier_context(db, supplier.supplier_id)
-            if supplier_context:
-                related_data["supplier_context"] = supplier_context
-                suggested_action = "Tedarikçiyle termin ve minimum sipariş bilgisine göre iletişime geç."
-        else:
-            related_data["suppliers"] = get_suppliers(db)
-            suggested_action = "Ürün grubuna göre uygun tedarikçiyi seç."
+    if intent == "tedarikçi sorgulama" and "supplier_context" not in related_data:
+        related_data["suppliers"] = get_suppliers(db)
+        suggested_action = "Ürün grubuna göre uygun tedarikçiyi seç."
 
-    elif intent == "ürün sorgulama":
-        if product:
-            product_context = get_product_context(db, product.product_id)
-            if product_context:
-                related_data["product_context"] = product_context
-                suggested_action = "Ürün için stok, fiyat ve tedarik durumunu birlikte değerlendir."
-        else:
-            related_data["products"] = get_products(db)
-            suggested_action = "Ürün adıyla daha net sorgu sorulabilir."
+    if intent == "ürün sorgulama" and not product:
+        related_data["products"] = get_products(db)
+        suggested_action = "Ürün adıyla daha net sorgu sorulabilir."
 
-    elif intent == "müşteri sorgulama":
-        if customer:
-            related_data["customer"] = customer_to_dict(customer)
-            related_data["customer_orders"] = get_orders_for_customer(db, customer.customer_id)
-            suggested_action = "Müşterinin açık siparişlerini kontrol et."
-        else:
-            related_data["customers"] = get_customers(db)
-            suggested_action = "Müşteri adıyla sipariş geçmişi sorgulanabilir."
+    if intent == "müşteri sorgulama" and not customer:
+        related_data["customers"] = get_customers(db)
+        suggested_action = "Müşteri adıyla sipariş geçmişi sorgulanabilir."
 
-    elif intent == "sipariş sorgulama" and order_status:
-        related_data["order_status"] = order_status
-        related_data["orders_by_status"] = get_orders_by_status(db, order_status)
-        suggested_action = "Bu durumdaki siparişleri operasyon önceliğine göre takip et."
-
-    elif intent == "sipariş sorgulama":
+    if intent == "sipariş sorgulama" and not any(
+        key in related_data
+        for key in ["order", "customer_orders", "product_orders", "supplier_orders", "orders_by_status"]
+    ):
         related_data["orders"] = get_orders(db)
         suggested_action = "Son siparişleri durum ve kargo bilgisine göre takip et."
 
-    elif intent == "yönetici operasyon özeti":
+    if intent == "yönetici operasyon özeti":
         related_data["summary"] = get_dashboard_summary(db)
         suggested_action = "Önce gecikme riski ve kritik stok aksiyonlarını kapat."
 
-    elif intent == "genel yardım":
+    if intent == "genel yardım" and not related_data:
         related_data["supported_topics"] = [
             "sipariş sorgulama",
             "kargo sorgulama",
@@ -1203,7 +1356,11 @@ def build_chat_context(
             "yönetici operasyon özeti",
         ]
 
-    answer_focus = build_answer_focus(message, intent, related_data)
+    computed_answer = fallback_answer(resolved_message, intent, related_data, suggested_action)
+    if computed_answer != NO_DATA_MESSAGE:
+        related_data["computed_answer"] = computed_answer
+
+    answer_focus = build_answer_focus(resolved_message, intent, related_data)
     return intent, related_data, suggested_action, answer_focus, resolved_message
 
 
